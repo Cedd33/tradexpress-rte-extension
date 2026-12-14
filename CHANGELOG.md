@@ -17,3 +17,9 @@
 
 ## 1.0.2
 - Indentation : Correction des nodein / nodeout
+
+## 1.0.3
+- Indentation : un bloc ouvert et refermé sur la même ligne (`if x then y endif`) n'augmente plus l'indentation (décalage cumulé jusqu'aux `endfunction`)
+- Indentation : mots-clés ignorés dans les chaînes et les commentaires de fin de ligne
+- Indentation : prise en charge du `then` / `do` reporté sur une ligne suivante et du `else if`
+- Repliage : un `if ... endif` sur une ligne n'ouvre plus de zone repliable

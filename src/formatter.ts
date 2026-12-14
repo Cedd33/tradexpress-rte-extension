@@ -37,6 +37,41 @@ const BLOCK_CASE = /^(case\b|default\s*:)/i;
 // Directives préprocesseur : toujours en colonne 0
 const PREPROCESSOR = /^#/;
 
+// Fermeture présente sur la même ligne que l'ouverture (ex. if x then y endif) :
+// le bloc est complet, l'indentation ne doit pas augmenter
+const SAME_LINE_CLOSE = /\bend(if|while|nodein|nodeout|switch|try|inline|function|line|segment|default)\b/i;
+
+// if / while dont le then / do est reporté sur une ligne suivante
+const OPEN_WITHOUT_KEYWORD = /^(if|while)\b/i;
+const TRAILING_THEN_DO = /\b(then|do)\s*$/i;
+
+/**
+ * Partie "code" d'une ligne : contenu des chaînes vidé et commentaire de fin (!) retiré,
+ * pour que les mots-clés présents dans une chaîne ou un commentaire soient ignorés.
+ */
+function codeOf(line: string): string {
+    let out = '';
+    let inString = false;
+    for (const ch of line) {
+        if (ch === '"') {
+            inString = !inString;
+            out += ch;
+        } else if (inString) {
+            continue;
+        } else if (ch === '!') {
+            break;
+        } else {
+            out += ch;
+        }
+    }
+    return out.trim();
+}
+
+/** Ligne qui ouvre un bloc resté ouvert à la fin de la ligne. */
+function opensBlock(code: string): boolean {
+    return BLOCK_OPEN.test(code) && !SAME_LINE_CLOSE.test(code);
+}
+
 export function formatRte(source: string, options: Partial<FormatterOptions> = {}): string {
     const opts: FormatterOptions = { ...DEFAULT_OPTIONS, ...options };
     const indent = opts.useTabs ? '\t' : ' '.repeat(opts.tabSize);
@@ -47,6 +82,8 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
     let consecutiveEmpty = 0;
 
     const switchLevels: number[] = [];
+    // if / while ouvert sur une ligne précédente, en attente de son then / do
+    let pendingOpen = false;
 
     for (const rawLine of lines) {
         const line = rawLine.trim();
@@ -73,16 +110,33 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
             continue;
         }
 
+        const code = codeOf(line);
+
+        // --- Condition sur plusieurs lignes : le then / do ouvre le bloc ---
+        if (pendingOpen) {
+            result.push(indent.repeat(level + 1) + line);
+            if (TRAILING_THEN_DO.test(code)) {
+                pendingOpen = false;
+                level++;
+            }
+            continue;
+        }
+
         // --- else : ferme et ouvre ---
-        if (BLOCK_ELSE.test(line)) {
+        if (BLOCK_ELSE.test(code)) {
             level = Math.max(0, level - 1);
             result.push(indent.repeat(level) + line);
             level++;
+            // "else if ... then" : le if ouvre son propre bloc
+            const rest = code.replace(BLOCK_ELSE, '').trim();
+            if (rest !== '' && opensBlock(rest)) {
+                level++;
+            }
             continue;
         }
 
         // --- Fermeture de bloc : dé-indenter AVANT ---
-        if (BLOCK_CLOSE.test(line)) {
+        if (BLOCK_CLOSE.test(code)) {
             level = Math.max(0, level - 1);
             result.push(indent.repeat(level) + line);
             // catch et finally ouvrent aussi un bloc après eux
@@ -124,8 +178,12 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
         result.push(indent.repeat(level) + line);
 
         // --- Ouverture de bloc : indenter APRÈS ---
-        if (BLOCK_OPEN.test(line)) {
+        // (sauf bloc ouvert et refermé sur la même ligne : if x then y endif)
+        if (opensBlock(code)) {
             level++;
+        } else if (OPEN_WITHOUT_KEYWORD.test(code) && !TRAILING_THEN_DO.test(code) && !SAME_LINE_CLOSE.test(code)) {
+            // if / while dont le then / do est sur une ligne suivante
+            pendingOpen = true;
         }
     }
 
