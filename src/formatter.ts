@@ -45,26 +45,43 @@ const SAME_LINE_CLOSE = /\bend(if|while|nodein|nodeout|switch|try|inline|functio
 const OPEN_WITHOUT_KEYWORD = /^(if|while)\b/i;
 const TRAILING_THEN_DO = /\b(then|do)\s*$/i;
 
+interface ScannedLine {
+    code: string;          // partie "code" de la ligne
+    inBlockComment: boolean; // état à la fin de la ligne : dans un commentaire /* ... */
+}
+
 /**
- * Partie "code" d'une ligne : contenu des chaînes vidé et commentaire de fin (!) retiré,
- * pour que les mots-clés présents dans une chaîne ou un commentaire soient ignorés.
+ * Partie "code" d'une ligne : contenu des chaînes vidé, commentaires de bloc (/* ... *\/)
+ * et commentaire de fin (!) retirés, pour que les mots-clés présents dans une chaîne
+ * ou un commentaire soient ignorés.
+ * inBlockComment indique si la ligne commence à l'intérieur d'un commentaire de bloc.
  */
-function codeOf(line: string): string {
+function scanLine(line: string, inBlockComment: boolean): ScannedLine {
     let out = '';
     let inString = false;
-    for (const ch of line) {
-        if (ch === '"') {
+    let inBlock = inBlockComment;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inBlock) {
+            if (ch === '*' && line[i + 1] === '/') {
+                inBlock = false;
+                i++;
+            }
+        } else if (ch === '"') {
             inString = !inString;
             out += ch;
         } else if (inString) {
             continue;
+        } else if (ch === '/' && line[i + 1] === '*') {
+            inBlock = true;
+            i++;
         } else if (ch === '!') {
             break;
         } else {
             out += ch;
         }
     }
-    return out.trim();
+    return { code: out.trim(), inBlockComment: inBlock };
 }
 
 /** Ligne qui ouvre un bloc resté ouvert à la fin de la ligne. */
@@ -76,6 +93,9 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
     const opts: FormatterOptions = { ...DEFAULT_OPTIONS, ...options };
     const indent = opts.useTabs ? '\t' : ' '.repeat(opts.tabSize);
 
+    // Fin de ligne conservée : CRLF si le fichier en contient, LF sinon
+    const eol = source.includes('\r\n') ? '\r\n' : '\n';
+
     const lines = source.split(/\r?\n/);
     const result: string[] = [];
     let level = 0;
@@ -84,9 +104,19 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
     const switchLevels: number[] = [];
     // if / while ouvert sur une ligne précédente, en attente de son then / do
     let pendingOpen = false;
+    // ligne courante à l'intérieur d'un commentaire de bloc /* ... */
+    let inBlockComment = false;
 
     for (const rawLine of lines) {
         const line = rawLine.trim();
+
+        // --- Intérieur d'un commentaire de bloc : ligne conservée telle quelle ---
+        if (inBlockComment) {
+            inBlockComment = scanLine(line, true).inBlockComment;
+            result.push(rawLine.replace(/\s+$/, ''));
+            consecutiveEmpty = 0;
+            continue;
+        }
 
         // --- Lignes vides : limiter les répétitions ---
         if (line === '') {
@@ -110,7 +140,9 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
             continue;
         }
 
-        const code = codeOf(line);
+        const scanned = scanLine(line, false);
+        const code = scanned.code;
+        inBlockComment = scanned.inBlockComment;
 
         // --- Condition sur plusieurs lignes : le then / do ouvre le bloc ---
         if (pendingOpen) {
@@ -192,5 +224,5 @@ export function formatRte(source: string, options: Partial<FormatterOptions> = {
         result.pop();
     }
 
-    return result.join('\n') + '\n';
+    return result.join(eol) + eol;
 }

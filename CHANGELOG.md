@@ -23,3 +23,6 @@
 - Indentation : mots-clés ignorés dans les chaînes et les commentaires de fin de ligne
 - Indentation : prise en charge du `then` / `do` reporté sur une ligne suivante et du `else if`
 - Repliage : un `if ... endif` sur une ligne n'ouvre plus de zone repliable
+- Indentation : les commentaires de bloc `/* ... */` sont ignorés (contenu conservé tel quel)
+- Formatter : fins de ligne conservées (CRLF ou LF) au lieu d'une conversion systématique en LF
+- Ajout de tests unitaires du formatter (`npm test`)

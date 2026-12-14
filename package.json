@@ -49,6 +49,7 @@
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
+    "test": "tsc -p ./ && node --test out/test/formatter.test.js",
     "package": "vsce package"
   },
   "devDependencies": {
