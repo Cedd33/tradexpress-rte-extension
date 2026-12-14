@@ -27,8 +27,14 @@
     "languages": [
       {
         "id": "rte",
-        "aliases": ["RTE", "TradeXpress RTE"],
-        "extensions": [".rte", ".inc"],
+        "aliases": [
+          "RTE",
+          "TradeXpress RTE"
+        ],
+        "extensions": [
+          ".rte",
+          ".inc"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -53,9 +59,9 @@
     "package": "vsce package"
   },
   "devDependencies": {
+    "@types/node": "^20.19.42",
     "@types/vscode": "^1.80.0",
-    "@types/node": "^20.0.0",
-    "typescript": "^5.0.0",
-    "@vscode/vsce": "^2.0.0"
+    "@vscode/vsce": "^2.0.0",
+    "typescript": "^5.0.0"
   }
 }

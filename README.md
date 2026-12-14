@@ -18,6 +18,9 @@ Support complet du langage **RTE de TradeXpress Infinity (Generix)** pour Visual
 - Préserve les commentaires et les directives préprocesseur
 - Configurable via les paramètres VS Code (taille d'indentation, tabs/espaces)
 
+### Modèle de fichier
+À la création ou à l'ouverture d'un fichier `.rte` / `.inc` vide, un en-tête est inséré automatiquement : nom du programme, date, `#define PROG_NAME` / `PROG_DATE` / `PROG_VER`, blocs `begin` / `endbegin` et `end` / `endend`.
+
 ### Documentation hover
 Survolez une fonction ou un mot-clé pour afficher sa signature, sa description et un exemple.
 

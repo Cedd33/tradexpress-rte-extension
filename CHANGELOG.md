@@ -26,3 +26,4 @@
 - Indentation : les commentaires de bloc `/* ... */` sont ignorés (contenu conservé tel quel)
 - Formatter : fins de ligne conservées (CRLF ou LF) au lieu d'une conversion systématique en LF
 - Ajout de tests unitaires du formatter (`npm test`)
+- Ajout : modèle d'en-tête (programme, date, PROG_NAME / PROG_DATE / PROG_VER, blocs begin et end) inséré automatiquement à la création ou à l'ouverture d'un fichier `.rte` / `.inc` vide
