@@ -69,4 +69,12 @@ Préfixes disponibles :
 
 ## Référence
 
-Documentation basée sur : **TradeXpress Infinity RTE User Guide v1.16** (Generix Group, 22/01/2026)
+Documentation basée sur : **TradeXpress Infinity RTE User Guide v1.16** (Generix Group, 22/01/2026) et **GIS Reference Guide – RTE**, version produit 6.2 (Generix Group, 26/06/2026)
+
+## Marques et licence
+
+TradeXpress, GIS (Generix Invoicing Services) et le langage RTE sont des produits de **Generix Group**, propriétaire des marques correspondantes.
+Cette extension est un outil indépendant : elle n'est ni affiliée à Generix Group, ni approuvée ou soutenue par Generix Group.
+La documentation affichée au survol résume les guides Generix cités dans la section Référence ; elle ne les remplace pas.
+
+Code de l'extension : © 2026 PREDELL SERVICES, sous licence MIT (voir le fichier `LICENSE`).
