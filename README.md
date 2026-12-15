@@ -16,7 +16,11 @@ Support complet du langage **RTE de TradeXpress Infinity (Generix)** pour Visual
 ### Formatter (`Shift+Alt+F`)
 - Indentation automatique selon les blocs RTE
 - Préserve les commentaires et les directives préprocesseur
-- Configurable via les paramètres VS Code (taille d'indentation, tabs/espaces)
+- Configurable via les paramètres VS Code (taille d'indentation, tabs/espaces, `tradexpressRte.format.maxEmptyLines`)
+- Formatage d'une sélection (`Ctrl+K Ctrl+F`) : seules les lignes sélectionnées sont modifiées
+
+### Contrôle de structure
+Les blocs non équilibrés sont signalés dans l'onglet Problèmes : fermeture sans ouverture (`endif` sans `if`), bloc non refermé, `else` sans `if`, `while ... then` au lieu de `do`. Désactivable avec `tradexpressRte.diagnostics.enabled`.
 
 ### Modèle de fichier
 À la création ou à l'ouverture d'un fichier `.rte` / `.inc` vide, un en-tête est inséré automatiquement : nom du programme, date, `#define PROG_NAME` / `PROG_DATE` / `PROG_VER`, blocs `begin` / `endbegin` et `end` / `endend`.
@@ -35,6 +39,7 @@ Fonctions documentées :
 - Base de données (`find`, `new`, `valid`)
 - SQL (`bfSqlConnect`, `bfSqlExec`, `bfSqlFetch`, `bfSqlSet`, `bfSqlClose`)
 - Constantes (`NL`, `EOL`, `TRUE`, `FALSE`, `SEGMENTS`, `MESSAGE`)
+- **GIS** (d'après le GIS Reference Guide – RTE 6.2) : `addDocumentError`, `getDocumentErrors`, `addErrorLabel`, `addTimeLine`, `attachDocumentFile`, `searchPartnerAIO`, `getBillingPreference`, `checkUpdateCDV`, `getAllowedStatus`, `addPeriodicReport`, `dateInLocalTimeZone`, `sqlConnect` / `sqlSet` / `sqlExec` / `sqlFetch`, `loadjson`, `next`, et comportement GIS de `http`, `find`, `valid`, `read`
 
 ### Snippets
 Préfixes disponibles :

@@ -1,9 +1,20 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { formatRte } from './formatter';
+import { formatRte, formatRteRange, analyzeRte } from './formatter';
 import { findHoverDoc } from './hover-docs';
 
+/** Paramètres de l'extension (section tradexpressRte des paramètres VS Code). */
+function config(): vscode.WorkspaceConfiguration {
+    return vscode.workspace.getConfiguration('tradexpressRte');
+}
+
 export function activate(context: vscode.ExtensionContext): void {
+
+    const formatOptions = (options: vscode.FormattingOptions) => ({
+        tabSize: options.tabSize,
+        useTabs: !options.insertSpaces,
+        maxEmptyLines: Math.max(0, config().get<number>('format.maxEmptyLines', 2))
+    });
 
     // ── 1. FORMATTER ──────────────────────────────────────────────────────────
     const formatter = vscode.languages.registerDocumentFormattingEditProvider('rte', {
@@ -12,11 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
             options: vscode.FormattingOptions
         ): vscode.TextEdit[] {
             const source = document.getText();
-            const formatted = formatRte(source, {
-                tabSize: options.tabSize,
-                useTabs: !options.insertSpaces,
-                maxEmptyLines: 2
-            });
+            const formatted = formatRte(source, formatOptions(options));
 
             // Ne retourner un edit que si le contenu a changé
             if (formatted === source) { return []; }
@@ -26,6 +33,74 @@ export function activate(context: vscode.ExtensionContext): void {
                 document.positionAt(source.length)
             );
             return [vscode.TextEdit.replace(fullRange, formatted)];
+        }
+    });
+
+    // ── 1 bis. FORMATAGE D'UNE SÉLECTION ──────────────────────────────────────
+    // L'indentation est calculée sur tout le document ; seules les lignes de la
+    // sélection sont modifiées (les lignes vides ne sont pas regroupées).
+    const rangeFormatter = vscode.languages.registerDocumentRangeFormattingEditProvider('rte', {
+        provideDocumentRangeFormattingEdits(
+            document: vscode.TextDocument,
+            range: vscode.Range,
+            options: vscode.FormattingOptions
+        ): vscode.TextEdit[] {
+            const start = range.start.line;
+            // Sélection terminée en début de ligne : cette ligne n'est pas sélectionnée
+            const end = (range.end.character === 0 && range.end.line > start) ? range.end.line - 1 : range.end.line;
+            const formatted = formatRteRange(document.getText(), start, end, formatOptions(options));
+            const edits: vscode.TextEdit[] = [];
+            formatted.forEach((text, i) => {
+                const line = document.lineAt(start + i);
+                if (line.text !== text) {
+                    edits.push(vscode.TextEdit.replace(line.range, text));
+                }
+            });
+            return edits;
+        }
+    });
+
+    // ── 1 ter. BLOCS NON ÉQUILIBRÉS (onglet Problèmes) ────────────────────────
+    const diagnostics = vscode.languages.createDiagnosticCollection('rte');
+    const pending = new Map<string, NodeJS.Timeout>();
+
+    function refreshDiagnostics(document: vscode.TextDocument): void {
+        if (document.languageId !== 'rte') { return; }
+        if (!config().get<boolean>('diagnostics.enabled', true)) {
+            diagnostics.delete(document.uri);
+            return;
+        }
+        const { issues } = analyzeRte(document.getText());
+        diagnostics.set(document.uri, issues.map(issue => {
+            const line = document.lineAt(issue.line);
+            const d = new vscode.Diagnostic(
+                new vscode.Range(issue.line, line.firstNonWhitespaceCharacterIndex, issue.line, line.text.length),
+                issue.message,
+                vscode.DiagnosticSeverity.Warning
+            );
+            d.source = 'RTE';
+            d.code = issue.kind;
+            return d;
+        }));
+    }
+
+    function scheduleDiagnostics(document: vscode.TextDocument): void {
+        const key = document.uri.toString();
+        const timer = pending.get(key);
+        if (timer) { clearTimeout(timer); }
+        pending.set(key, setTimeout(() => {
+            pending.delete(key);
+            refreshDiagnostics(document);
+        }, 500));
+    }
+
+    vscode.workspace.textDocuments.forEach(refreshDiagnostics);
+    const diagOnOpen = vscode.workspace.onDidOpenTextDocument(refreshDiagnostics);
+    const diagOnChange = vscode.workspace.onDidChangeTextDocument(e => scheduleDiagnostics(e.document));
+    const diagOnClose = vscode.workspace.onDidCloseTextDocument(d => diagnostics.delete(d.uri));
+    const diagOnConfig = vscode.workspace.onDidChangeConfiguration(e => {
+        if (e.affectsConfiguration('tradexpressRte.diagnostics')) {
+            vscode.workspace.textDocuments.forEach(refreshDiagnostics);
         }
     });
 
@@ -56,6 +131,16 @@ export function activate(context: vscode.ExtensionContext): void {
             if (doc.example) {
                 md.appendMarkdown('\n\n**Exemple :**');
                 md.appendCodeblock(doc.example, 'rte');
+            }
+
+            // Comportement différent dans GIS
+            if (doc.gis) {
+                md.appendMarkdown('\n\n---\n\n**Dans GIS :**');
+                md.appendCodeblock(doc.gis.signature, 'rte');
+                md.appendMarkdown('\n\n' + doc.gis.description);
+                if (doc.gis.example) {
+                    md.appendCodeblock(doc.gis.example, 'rte');
+                }
             }
 
             return new vscode.Hover(md, wordRange);
@@ -143,7 +228,11 @@ export function activate(context: vscode.ExtensionContext): void {
         await applyTemplate(document.uri);
     });
 
-    context.subscriptions.push(formatter, hover, templateOnCreate, templateOnOpen);
+    context.subscriptions.push(
+        formatter, rangeFormatter, hover, templateOnCreate, templateOnOpen,
+        diagnostics, diagOnOpen, diagOnChange, diagOnClose, diagOnConfig,
+        { dispose: () => { pending.forEach(t => clearTimeout(t)); pending.clear(); } }
+    );
 }
 
 

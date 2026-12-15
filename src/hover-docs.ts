@@ -1,13 +1,21 @@
 /**
  * Documentation hover pour les fonctions et mots-clés RTE
- * Sources : TradeXpress Infinity RTE User Guide v1.16
+ * Sources : TradeXpress Infinity RTE User Guide v1.16, GIS Reference Guide – RTE 6.2 (entrées GIS)
  */
 
-export interface HoverDoc {
+export interface HoverDocContent {
     signature: string;
     description: string;
     example?: string;
 }
+
+export interface HoverDoc extends HoverDocContent {
+    /** Comportement différent dans GIS (RTE/Java), affiché sous la doc TradeXpress */
+    gis?: HoverDocContent;
+}
+
+// Source des entrées GIS : GIS Reference Guide – RTE (Generix, version produit 6.2)
+const GIS_ONLY = '**GIS uniquement.** ';
 
 export const HOVER_DOCS: Record<string, HoverDoc> = {
 
@@ -316,7 +324,122 @@ export const HOVER_DOCS: Record<string, HoverDoc> = {
         signature: 'bfSqlClose ()',
         description: 'Ferme le curseur SQL courant.',
         example: 'bfSqlClose ()'
+    },
+
+    // ── GIS : documents, erreurs, partenaires, statuts (guide GIS RTE 6.2) ────
+    'addDocumentError': {
+        signature: 'addDocumentError (UUID, "code", "label" [, "category", "level"])',
+        description: GIS_ONLY + 'Ajoute une erreur au document.\n\n- `category` : Normative, Regulatory, Business, Technical\n- `level` : Error (BP arrêté, dead queue) ou Warning (traitement poursuivi)\n\n`category` et `level` vont ensemble (ou `null, null`). Version 6.1+. Guide p. 119.',
+        example: 'addDocumentError(pDOC.UUID, "ERR001", "Erreur métier", "Business", "Warning")'
+    },
+    'getDocumentErrors': {
+        signature: 'getDocumentErrors (UUID)',
+        description: GIS_ONLY + 'Renvoie en JSON les erreurs du document (contexte ou table XTD_DOCUMENT_ERRORS) ; JSON vide si aucune. Guide p. 145.',
+        example: 'jsError := getDocumentErrors(pDOC.UUID)'
+    },
+    'addErrorLabel': {
+        signature: 'addErrorLabel ("code", "langue", "libellé")',
+        description: GIS_ONLY + 'Crée ou met à jour un libellé d\'erreur traduit (clé code + langue). Les libellés des statuts standard ne sont pas modifiables. Guide p. 120.',
+        example: 'addErrorLabel("ERR001", "fr", "Montant incohérent")'
+    },
+    'removeErrorLabel': {
+        signature: 'removeErrorLabel ("code", "langue")',
+        description: GIS_ONLY + 'Supprime le libellé d\'erreur pour la langue ; sans effet si la clé est absente. Guide p. 168-169.'
+    },
+    'addTimeLine': {
+        signature: 'addTimeLine (id, comment [, action, user_id])',
+        description: GIS_ONLY + 'Ajoute une entrée à la timeline du document. Renvoie TRUE si ajoutée, FALSE si UUID inconnu ou paramètre vide.\n\nActions : CTRL_MODIF_SIREN_CLIENT/SUPPLIER, CTRL_MODIF_TVAINTRA_CLIENT/SUPPLIER, LEGAL_ACTION_COMPLETED, _PAYMENT_RECEIVED, _APPROVED, _REFUSED, _APPROVED_SUBROGATE, _PAYMENT_SENT, _FACTOR, _FACTOR_CONFIDENTIAL. `user_id` : `System` si pas d\'utilisateur. Guide p. 121-122.',
+        example: 'bOk := addTimeLine(pDOC.UUID, "Contrôle effectué")'
+    },
+    'attachDocumentFile': {
+        signature: 'attachDocumentFile (pDOC.UUID, PATH, TYPE, NAME [, "ACTIONNAME=x", "SUBTYPE=x", "COMMENT=x", "DOCFLOWTYPE=x", "DESCRIPTION=x"])',
+        description: GIS_ONLY + 'Attache un fichier au document. FALSE si le fichier est absent ou déjà attaché. DOCFLOWTYPE : Original, Converted, ReadableView (6.1+). Version 5.89+. Guide p. 122-123.'
+    },
+    'searchPartnerAIO': {
+        signature: 'searchPartnerAIO ([tParam1, ..., tParam6])',
+        description: GIS_ONLY + 'Recherche des partenaires ; renvoie un texte JSON (sans argument : tous).\n\nFiltres `CLE=valeur` : CODE, NAME, ID, SIREN, NUM_TVA, RCS, PROFIL, CITY, POSTALCODE, COUNTRY, FREETEXT01-09 ; `%` pour contient / commence / finit. Guide p. 171-174.',
+        example: 'tList := searchPartnerAIO(build("SIREN=", tSiren))\nif tList <> EMPTY then\n    jsList := loadjson(tList)\nendif'
+    },
+    'getBillingPreference': {
+        signature: 'getBillingPreference (partnerID, SearchedParameter)',
+        description: GIS_ONLY + 'Valeur d\'une préférence de facturation au niveau partenaire, sinon valeur par défaut ; sinon erreur technique.\n\nParamètres : MAIL_INVOICE_TO_BUYER_CONTACT, CREDIT_NOTE_ARCHIVE_ONLY, CANCEL_REF_INVOICE_ON_CREDIT_NOTE, SEND_CDAR_CANCELLED_TO_BUYER, CANCEL_REF_AND_SEND_CDAR_TO_SELLER, FLOW8/FLOW9_MAIL_READABLE_TO_RECIPIENT (TRUE/FALSE) ; CASHED_IN_STATUS (ALWAYS, VAT_ON_CASH, NEVER). Version 6.2+. Guide p. 144.',
+        example: 'tPref := getBillingPreference(tPartnerId, "FLOW9_MAIL_READABLE_TO_RECIPIENT")'
+    },
+    'checkUpdateCDV': {
+        signature: 'checkUpdateCDV (tCurrentStatus, tUpdateStatus)',
+        description: GIS_ONLY + 'Contrôle un changement de statut légal selon la matrice des statuts : ACCEPTED, IGNORED (incohérent mais non bloqué) ou REJECTED (bloqué) ; vide et erreur si statut inconnu. Guide p. 126.'
+    },
+    'getAllowedStatus': {
+        signature: 'getAllowedStatus (tCurrentStatus)',
+        description: GIS_ONLY + 'Liste JSON des statuts autorisés depuis le statut courant ; vide et erreur si statut inconnu. Guide p. 143.'
+    },
+    'addPeriodicReport': {
+        signature: 'addPeriodicReport (tReportName, tPeriod, tSIREN, fReportPath)',
+        description: GIS_ONLY + 'Ajoute ou remplace (même nom) un rapport dans la collection periodicReportList. **Arrête le script** si un argument est incorrect, manquant, ou si le fichier est vide. Guide p. 121.'
+    },
+    'deletePeriodicReport': {
+        signature: 'deletePeriodicReport (tReportName, tSIREN)',
+        description: GIS_ONLY + 'Supprime le rapport ; **arrête le script** en cas d\'argument incorrect. Guide p. 136-137.'
+    },
+    'dateInLocalTimeZone': {
+        signature: 'dateInLocalTimeZone (tDate)',
+        description: GIS_ONLY + 'Convertit une date dans le fuseau du serveur. Entrée `yyyy-MM-dd\'T\'HH:mm:ssZ` ou `yyyy-MM-dd\'T\'HH:mm:ss.SSSZ`. Version 6.1+. Guide p. 130.'
+    },
+    'hexaToUnicode': {
+        signature: 'hexaToUnicode (tNumText)',
+        description: GIS_ONLY + 'Caractère Unicode correspondant au texte hexadécimal (commençant par x ou X) ; rien et warning si invalide. Guide p. 145.'
+    },
+
+    // ── GIS : SQL de GIS en lecture seule ─────────────────────────────────────
+    'sqlConnect': {
+        signature: 'sqlConnect ()',
+        description: GIS_ONLY + 'Connexion à la base SQL de GIS (lecture seule). En erreur : log ERROR et **arrêt du script**. Guide p. 88, 175-177.'
+    },
+    'sqlSet': {
+        signature: 'sqlSet ("nom", tSQL)',
+        description: GIS_ONLY + 'Prépare la requête nommée ; arrêt du script en erreur. Guide p. 175-177.',
+        example: 'sqlSet("select1", "select ...")'
+    },
+    'sqlExec': {
+        signature: 'sqlExec ("nom")',
+        description: GIS_ONLY + 'Exécute la requête nommée ; arrêt du script en erreur. Guide p. 175-177.'
+    },
+    'sqlFetch': {
+        signature: 'sqlFetch ("nom", taResult)',
+        description: GIS_ONLY + 'Lit une ligne de résultat dans `taResult` (indexé par colonne). TRUE par ligne lue, FALSE en fin ou si la requête n\'a pas été exécutée. Guide p. 175-177.',
+        example: 'while sqlFetch("select1", taResult) do\n    log(taResult["id"], NL)\nendwhile'
+    },
+
+    // ── GIS : JSON et curseurs MongoDB ────────────────────────────────────────
+    'loadjson': {
+        signature: 'loadjson (tText | fFile | qCursor)',
+        description: GIS_ONLY + 'Charge un objet JSON (variable `js`). Index des tableaux JSON à partir de 0 ; racine tableau : `jsFile[0]`. Guide p. 154-157.',
+        example: 'jsResult := loadjson(tResult)'
+    },
+    'next': {
+        signature: 'next (qCursor)',
+        description: GIS_ONLY + 'Supprime le premier enregistrement du curseur et rend le suivant disponible. Indispensable dans une boucle `while valid(qCursor)`, sinon boucle infinie. Guide p. 83-88.',
+        example: 'qCursor := db.invoices.find("{\'_ref\':\'0123456789\'}")\nwhile valid(qCursor) do\n    jsInvoice := loadjson(qCursor)\n    next(qCursor)\nendwhile'
     }
+};
+
+// ── Comportements GIS des fonctions communes ─────────────────────────────────
+HOVER_DOCS['http'].gis = {
+    signature: 'http (tMethod, tURL, tFile|taBody, tLogin, tPassword, taHeader, taParams, tResult)',
+    description: '**8 arguments.** La fonction **renvoie le code HTTP** ; la réponse est écrite dans `tResult` (8e argument). GET, POST, PUT, DELETE. Guide p. 146-148.',
+    example: 'nReturn := http("POST", tURL, taBody, tLogin, tPassword, taHeaders, taParams, tResult)\nif nReturn <> 200 then\n    exit(1)\nendif'
+};
+HOVER_DOCS['valid'].gis = {
+    signature: 'valid (qCursor)',
+    description: 'TRUE si le curseur de requête contient un enregistrement. `valid(GROUP ...)` n\'existe pas dans GIS. Guide p. 83-88, 203.'
+};
+HOVER_DOCS['read'].gis = {
+    signature: 'read (qCursor)',
+    description: 'Premier enregistrement du curseur en texte (booléens TRUE/FALSE, null = vide, dates au format dd.mm.yyyy HH:MM). Guide p. 83-88.'
+};
+HOVER_DOCS['find'].gis = {
+    signature: 'find (tDatabase, filter) [sort order]\ndb.<collection>.find ("requête JSON")',
+    description: '`find` porte sur les collections RTE (déclarées par `base`). Les collections standard GIS sont en **lecture seule** via `db.<collection>.find/aggregate/count`, qui renvoient un curseur `q`. Guide p. 83-88.'
 };
 
 /**

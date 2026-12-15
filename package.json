@@ -2,7 +2,7 @@
   "name": "tradexpress-rte-support",
   "displayName": "TradeXpress RTE Support",
   "description": "Support complet pour le langage RTE de TradeXpress Infinity (Generix) : coloration syntaxique, snippets, formatter et documentation hover.",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "publisher": "Cedard",
   "license": "MIT",
   "icon": "logo.png",
@@ -50,12 +50,28 @@
         "language": "rte",
         "path": "./snippets/rte.json"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "TradeXpress RTE",
+      "properties": {
+        "tradexpressRte.format.maxEmptyLines": {
+          "type": "number",
+          "default": 2,
+          "minimum": 0,
+          "description": "Nombre maximal de lignes vides consécutives conservées par le formatage du document."
+        },
+        "tradexpressRte.diagnostics.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Signale dans l’onglet Problèmes les blocs non équilibrés (endif sans if, bloc non refermé, while ... then…)."
+        }
+      }
+    }
   },
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "tsc -p ./ && node --test out/test/formatter.test.js",
+    "test": "tsc -p ./ && node --test out/test/formatter.test.js out/test/evolutions.test.js",
     "package": "vsce package"
   },
   "devDependencies": {
