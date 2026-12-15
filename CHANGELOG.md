@@ -34,3 +34,4 @@
 - Ajout : documentation au survol des fonctions GIS (addDocumentError, addTimeLine, attachDocumentFile, searchPartnerAIO, getBillingPreference, checkUpdateCDV, sql*, loadjson, next…) et variante GIS de `http`, `find`, `valid`, `read`, d'après le GIS Reference Guide – RTE 6.2
 - Ajout : paramètres `tradexpressRte.format.maxEmptyLines` et `tradexpressRte.diagnostics.enabled`
 - Indentation à la frappe : `else`, `catch`, `finally` se désindentent ; `if(` sans espace, `case`, `else` et toutes les fonctions augmentent l'indentation ; `if ... endif` sur une ligne ne l'augmente plus
+- Ajout du fichier LICENSE (MIT, PREDELL SERVICES)
